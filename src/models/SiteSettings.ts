@@ -65,16 +65,16 @@ const FeaturedCategorySectionSchema = new Schema<IFeaturedCategorySection>(
 
 const SiteSettingsSchema = new Schema<ISiteSettings>(
   {
-    title: { type: String, default: 'JeansLoop' },
-    tagline: { type: String, default: 'Premium Denim Collection' },
+    title: { type: String, default: 'Fire Cutter' },
+    tagline: { type: String, default: 'Export Mens clothing' },
     logo: { type: String, default: '' },
-    email: { type: String, default: 'info@jeansloop.com' },
-    phone: { type: String, default: '+8801911209322' },
+    email: { type: String, default: 'jeansloop21@gmail.com' },
+    phone: { type: String, default: '+8801733572774' },
     address: { type: String, default: 'Dhaka, Bangladesh' },
     locationMapUrl: { type: String, default: '' },
-    businessHours: { type: String, default: '10:00 AM - 08:00 PM' },
-    announcement: { type: String, default: 'Welcome to JeansLoop — Premium Quality Guaranteed' },
-    announcementEnabled: { type: Boolean, default: true },
+    businessHours: { type: String, default: '10:00 AM - 10:00 PM (Daily)' },
+    announcement: { type: String, default: 'Welcome to Fire Cutter — Premium Quality Guaranteed' },
+    announcementEnabled: { type: Boolean, default: false },
     announcementLink: { type: String, default: '' },
     socialLinks: { type: SocialLinksSchema, default: () => ({}) },
     featuredCategorySection: { type: FeaturedCategorySectionSchema, default: () => ({}) },

@@ -7,16 +7,10 @@ import { cache } from '../services/cache.service';
 const SETTINGS_CACHE_KEY = 'settings:site';
 
 export const getSettings = asyncHandler(async (_req: Request, res: Response) => {
-  const cached = await cache.get(SETTINGS_CACHE_KEY);
-  if (cached) {
-    return sendSuccess(res, cached);
-  }
-
   let settings = await SiteSettings.findOne();
   if (!settings) {
     settings = await SiteSettings.create({});
   }
-  await cache.set(SETTINGS_CACHE_KEY, settings, 300); // 5 min TTL
   sendSuccess(res, settings);
 });
 

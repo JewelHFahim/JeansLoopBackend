@@ -35,17 +35,18 @@ async function seed() {
     await SiteSettings.findOneAndUpdate(
       {},
       {
-        title: 'JeansLoop',
-        tagline: 'Premium Denim Collection',
-        email: 'support@jeansloop.com',
-        phone: '+8801911209322',
-        address: 'House 12, Road 4, Sector 3, Uttara, Dhaka-1230',
+        title: 'Fire Cutter',
+        tagline: 'Export Mens clothing',
+        email: 'jeansloop21@gmail.com',
+        phone: '+8801733572774',
+        address: 'Farmgate, Dhaka-1215',
         businessHours: '10:00 AM - 10:00 PM (Daily)',
-        announcement: 'Complimentary shipping inside Dhaka on orders above ৳2,000',
+        announcement: '',
+        announcementEnabled: false,
         socialLinks: {
           facebook: 'https://facebook.com/jeansloop',
           instagram: 'https://instagram.com/jeansloop',
-          whatsapp: '01911209322',
+          whatsapp: '01733572774',
         },
       },
       { upsert: true, new: true }
