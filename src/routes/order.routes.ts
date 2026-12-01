@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   addOrderItems,
+  trackOrder,
   getOrderById,
   getMyOrders,
   getOrders,
@@ -10,10 +11,12 @@ import {
   markOrderAsDelivered,
   deleteOrder,
 } from '../controllers/order.controller';
-import { protect, admin, checkPermission } from '../middleware/auth';
+import { protect, optionalAuth, admin, checkPermission } from '../middleware/auth';
+import { trackOrderLimiter } from '../middleware/rateLimiter';
 import { validate } from '../middleware/validate';
 import {
   createOrderSchema,
+  trackOrderQuerySchema,
   updateOrderStatusSchema,
   updateOrderDetailsSchema,
   orderQuerySchema,
@@ -21,8 +24,9 @@ import {
 
 const router = Router();
 
-// Customer endpoints (all require authentication)
-router.post('/', protect, validate(createOrderSchema), addOrderItems);
+// Customer endpoints (guest checkout & public order tracking supported)
+router.post('/', optionalAuth, validate(createOrderSchema), addOrderItems);
+router.get('/track', trackOrderLimiter, validate(trackOrderQuerySchema, 'query'), trackOrder);
 router.get('/myorders', protect, getMyOrders);
 router.get('/:id', protect, getOrderById);
 

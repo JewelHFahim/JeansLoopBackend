@@ -1,4 +1,5 @@
 import { User, IUser } from '../models/User';
+import { Order } from '../models/Order';
 import { RegisterInput, LoginInput, UpdateProfileInput, ChangePasswordInput } from '../schemas/auth.schema';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { AppError } from '../utils/AppError';
@@ -43,6 +44,15 @@ export async function registerUser(input: RegisterInput): Promise<AuthTokens> {
     password: input.password,
     role: 'CUSTOMER',
   });
+
+  // Link any previous unowned guest orders placed with this email
+  await Order.updateMany(
+    {
+      guestEmail: user.email,
+      $or: [{ userId: { $exists: false } }, { userId: null }],
+    },
+    { $set: { userId: user._id } }
+  );
 
   const payload: AuthPayload = {
     userId: user._id.toString(),

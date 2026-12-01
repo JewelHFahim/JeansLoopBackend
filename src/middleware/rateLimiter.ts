@@ -36,3 +36,12 @@ export const reviewLimiter = rateLimit({
   legacyHeaders: false,
   message: { success: false, message: 'Too many review requests, please try again later', code: 'REVIEW_RATE_LIMITED' },
 });
+
+/** Order tracking limiter: 30 lookups per 15 minutes per IP */
+export const trackOrderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many tracking attempts, please try again later', code: 'TRACK_RATE_LIMITED' },
+});

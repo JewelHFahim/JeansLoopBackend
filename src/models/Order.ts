@@ -31,7 +31,8 @@ export interface IOrderStatusHistory {
 }
 
 export interface IOrder extends Document {
-  userId: mongoose.Types.ObjectId;
+  userId?: mongoose.Types.ObjectId;
+  guestEmail?: string;
   items: IOrderItem[];
   shippingAddress: IShippingAddress;
   itemsPrice: number;
@@ -85,7 +86,8 @@ const ShippingAddressSchema = new Schema<IShippingAddress>(
 
 const OrderSchema = new Schema<IOrder>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: false },
+    guestEmail: { type: String, trim: true, lowercase: true },
     items: { type: [OrderItemSchema], required: true },
     shippingAddress: { type: ShippingAddressSchema, required: true },
     itemsPrice: { type: Number, required: true, min: 0 },
@@ -126,6 +128,8 @@ const OrderSchema = new Schema<IOrder>(
 
 // Compound Indexes for fast queries
 OrderSchema.index({ userId: 1, createdAt: -1 });
+OrderSchema.index({ guestEmail: 1, createdAt: -1 });
+OrderSchema.index({ 'shippingAddress.phone': 1, createdAt: -1 });
 OrderSchema.index({ status: 1, createdAt: -1 });
 OrderSchema.index({ isPaid: 1, createdAt: -1 });
 OrderSchema.index({ paymentMethod: 1, isPaid: 1, createdAt: -1 });

@@ -49,9 +49,17 @@ export const optionalAuth = asyncHandler(async (req: Request, _res: Response, ne
     const token = authHeader.split(' ')[1];
     try {
       const payload = verifyAccessToken(token);
-      req.user = payload;
+      const dbUser = await User.findById(payload.userId).select('role permissions email');
+      if (dbUser) {
+        req.user = {
+          userId: payload.userId,
+          email: dbUser.email,
+          role: dbUser.role,
+          permissions: dbUser.permissions || [],
+        };
+      }
     } catch {
-      // Silently proceed for optional auth
+      // Silently proceed as guest for optional auth
     }
   }
   return next();

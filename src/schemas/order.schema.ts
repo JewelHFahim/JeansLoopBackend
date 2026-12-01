@@ -23,10 +23,16 @@ export const shippingAddressSchema = z.object({
 export const createOrderSchema = z.object({
   orderItems: z.array(orderItemInputSchema).min(1, 'At least one item is required in the order'),
   shippingAddress: shippingAddressSchema,
+  guestEmail: z.string().trim().email('Invalid email address').toLowerCase().optional().or(z.literal('')),
   paymentMethod: z.enum(['cod', 'bkash', 'card']).default('cod'),
   couponCode: z.string().trim().optional(),
   bkashNumber: z.string().trim().optional(),
   bkashTxnId: z.string().trim().optional(),
+});
+
+export const trackOrderQuerySchema = z.object({
+  orderId: z.string().trim().min(4, 'Order ID is required'),
+  phone: z.string().trim().min(6, 'Phone number is required'),
 });
 
 export const updateOrderStatusSchema = z.object({

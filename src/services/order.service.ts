@@ -11,7 +11,10 @@ import { invalidateStatsCache } from './stats.service';
  * Creates a new order. Eliminates N+1 queries by batch-fetching products.
  * Atomically updates stock levels using bulkWrite.
  */
-export async function createOrder(userId: string, input: CreateOrderInput): Promise<IOrder> {
+export async function createOrder(
+  userId: string | undefined,
+  input: CreateOrderInput
+): Promise<IOrder> {
   // 1. Batch fetch all products in a single database query
   const productIds = [...new Set(input.orderItems.map((item) => item.productId))];
 
@@ -117,7 +120,8 @@ export async function createOrder(userId: string, input: CreateOrderInput): Prom
   // 6. Create order with automated stock rollback guarantee if saving fails
   try {
     const order = new Order({
-      userId: new mongoose.Types.ObjectId(userId),
+      ...(userId ? { userId: new mongoose.Types.ObjectId(userId) } : {}),
+      ...(input.guestEmail ? { guestEmail: input.guestEmail.toLowerCase() } : {}),
       items: verifiedItems,
       shippingAddress: input.shippingAddress,
       itemsPrice: calculatedItemsPrice,
@@ -242,4 +246,93 @@ export async function updateOrderDetails(orderId: string, data: UpdateOrderDetai
 
   const updated = await order.save();
   return updated;
+}
+
+function normalizeBdPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('880') && digits.length === 13) {
+    return digits.slice(2);
+  }
+  return digits;
+}
+
+/**
+ * Public order tracking lookup verified by both Order ID (full 24-char ObjectId or 6-char suffix) and Phone number.
+ */
+export async function trackGuestOrder(rawOrderId: string, rawPhone: string) {
+  const cleanId = rawOrderId.trim().replace(/^#/, '').toLowerCase();
+  const normalizedPhone = normalizeBdPhone(rawPhone);
+
+  if (normalizedPhone.length < 6) {
+    throw AppError.badRequest('Please enter a valid phone number', 'INVALID_PHONE');
+  }
+
+  let matchedOrder: IOrder | null = null;
+
+  if (mongoose.Types.ObjectId.isValid(cleanId) && cleanId.length === 24) {
+    const candidate = await Order.findById(cleanId);
+    if (candidate) {
+      const phoneMatches =
+        normalizeBdPhone(candidate.shippingAddress.phone) === normalizedPhone ||
+        (candidate.shippingAddress.altPhone
+          ? normalizeBdPhone(candidate.shippingAddress.altPhone) === normalizedPhone
+          : false);
+      if (phoneMatches) {
+        matchedOrder = candidate;
+      }
+    }
+  } else if (/^[a-f0-9]{6,24}$/i.test(cleanId)) {
+    const tailDigits = normalizedPhone.slice(-8);
+    const tailRegex = new RegExp(tailDigits.split('').join('\\D*'));
+    const candidates = await Order.find({
+      $or: [
+        { 'shippingAddress.phone': { $regex: tailRegex } },
+        { 'shippingAddress.altPhone': { $regex: tailRegex } },
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .limit(50);
+
+    matchedOrder =
+      candidates.find((c) => {
+        const phoneMatches =
+          normalizeBdPhone(c.shippingAddress.phone) === normalizedPhone ||
+          (c.shippingAddress.altPhone
+            ? normalizeBdPhone(c.shippingAddress.altPhone) === normalizedPhone
+            : false);
+        return phoneMatches && c._id.toString().toLowerCase().endsWith(cleanId);
+      }) || null;
+  }
+
+  if (!matchedOrder) {
+    throw AppError.notFound('No matching order found for this Order ID and phone number');
+  }
+
+  return {
+    _id: matchedOrder._id,
+    status: matchedOrder.status,
+    statusHistory: (matchedOrder.statusHistory || []).map((h) => ({
+      status: h.status,
+      changedAt: h.changedAt,
+      note: h.note,
+    })),
+    items: matchedOrder.items,
+    shippingAddress: {
+      fullName: matchedOrder.shippingAddress.fullName,
+      city: matchedOrder.shippingAddress.city,
+      street: matchedOrder.shippingAddress.street,
+      country: matchedOrder.shippingAddress.country,
+    },
+    itemsPrice: matchedOrder.itemsPrice,
+    shippingPrice: matchedOrder.shippingPrice,
+    discountAmount: matchedOrder.discountAmount,
+    totalAmount: matchedOrder.totalAmount,
+    paymentMethod: matchedOrder.paymentMethod,
+    isPaid: matchedOrder.isPaid,
+    isDelivered: matchedOrder.isDelivered,
+    deliveredAt: matchedOrder.deliveredAt,
+    trackingNumber: matchedOrder.trackingNumber,
+    createdAt: matchedOrder.createdAt,
+    updatedAt: matchedOrder.updatedAt,
+  };
 }

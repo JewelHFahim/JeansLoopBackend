@@ -4,13 +4,20 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { sendSuccess, sendPaginated } from '../utils/apiResponse';
 import { AppError } from '../utils/AppError';
 import { escapeRegex } from '../utils/escapeRegex';
-import { createOrder, updateOrderStatus, updateOrderDetails } from '../services/order.service';
+import { createOrder, updateOrderStatus, updateOrderDetails, trackGuestOrder } from '../services/order.service';
 import { recordActivity } from '../services/activity.service';
 
 export const addOrderItems = asyncHandler(async (req: Request, res: Response) => {
-  const userId = req.user!.userId;
+  const userId = req.user?.userId;
   const order = await createOrder(userId, req.body);
   sendSuccess(res, { order }, 'Order placed successfully', 201);
+});
+
+export const trackOrder = asyncHandler(async (req: Request, res: Response) => {
+  const orderId = String(req.query.orderId || '');
+  const phone = String(req.query.phone || '');
+  const tracked = await trackGuestOrder(orderId, phone);
+  sendSuccess(res, tracked);
 });
 
 export const getOrderById = asyncHandler(async (req: Request, res: Response) => {
