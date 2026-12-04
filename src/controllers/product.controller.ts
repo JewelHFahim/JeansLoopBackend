@@ -89,7 +89,12 @@ export const getProducts = asyncHandler(async (req: Request, res: Response) => {
       $or: [
         { discountPercentage: { $gt: 0 } },
         { discountAmount: { $gt: 0 } },
-        { discountedPrice: { $gt: 0 } },
+        {
+          $and: [
+            { discountedPrice: { $gt: 0 } },
+            { $expr: { $lt: ['$discountedPrice', '$price'] } },
+          ],
+        },
       ],
     });
   }
